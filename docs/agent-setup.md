@@ -148,7 +148,7 @@ binary path for OpenCode in **Settings → Agents**.
 Start the installed proxy. In an agent session, use a detached process with output appended
 to `~/.config/argon-codex/argon.log`; do not leave it tied to a tool's timeout. Record its PID
 and confirm `/health/liveliness` returns HTTP 200. Never stop another process by a broad
-`pkill` pattern. Complete verification before offering automatic startup in step 5.
+`pkill` pattern. Complete verification before configuring automatic startup in step 5.
 
 On Windows, start the installed proxy using:
 

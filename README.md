@@ -27,19 +27,32 @@ command and keeps your normal Codex configuration intact.
 
 ## Set it up with one prompt
 
-Give an agent with terminal access to the target Linux or Windows computer this prompt:
+### Orca
 
-> Nastav mi podle tohoto repa Argon: https://github.com/triuk/gemini-4-argon-coding-agents
-> Používám T3 Code. Přečti AGENTS.md a proveď celý postup v docs/agent-setup.md
-> včetně spuštění proxy a ověření. OpenAI chci dál používat vedle Argonu.
+Copy this prompt into an agent that has terminal access on the Orca workspace host.
 
-Name the frontend in the request, or let the agent detect it. For Orca, ask for
-Gemini in **OpenCode → Chat** alongside the existing Codex and Antigravity agents.
-The [agent setup procedure](docs/agent-setup.md) covers dependencies, ADC, T3 and Orca,
-proxy startup and live checks. It reuses valid credentials and an identifiable project.
-Include your startup preference in the initial request if you want the proxy to start
-automatically at login. Browser sign-in, a project choice, or an owner-only billing/IAM
-action is needed only when existing access is insufficient.
+```text
+Nastav mi Gemini podle https://github.com/triuk/gemini-4-argon-coding-agents.
+Používám Orca. Přečti AGENTS.md a proveď celý postup v docs/agent-setup.md.
+Ponech můj běžný Codex a předplatné Antigravity a přidej vedle nich Vertex AI v OpenCode → Chat.
+V jeho nabídce modelů nech jen Gemini 4 Argon, Carbon, Neon a Hydrogen, v tomto pořadí, s Argonem jako výchozím.
+Použij existující funkční Google přihlášení a vhodný projekt, pokud je lze jednoznačně určit.
+Nainstaluj codex-argon, spusť proxy a nastav její automatický start po přihlášení.
+Ověř stav proxy, odpověď přes codex-argon a výběr modelů i skutečnou odpověď v chatu Orca.
+Ptej se jen na kroky, které vyžadují můj zásah, například chybějící přihlášení nebo nejednoznačný projekt.
+```
+
+See the [Orca setup and verification steps](docs/agent-setup.md#orca-native-chat).
+
+### T3 Code
+
+For T3 Code, use this prompt on the T3 server host.
+
+```text
+Nastav mi Argon podle https://github.com/triuk/gemini-4-argon-coding-agents.
+Používám T3 Code. Přečti AGENTS.md a proveď celý postup v docs/agent-setup.md včetně spuštění proxy a ověření.
+Přidej Argon jako samostatnou instanci vedle stávajícího Codexu. Nastav automatické spuštění proxy po přihlášení.
+```
 
 T3 Code integration and the three effort choices were verified on 9 November 2026.
 Use `setup.sh` on Linux or [`setup.ps1`](setup.ps1) on native Windows. WSL uses the Linux
@@ -63,7 +76,9 @@ git clone https://github.com/triuk/gemini-4-argon-coding-agents.git
 cd gemini-4-argon-coding-agents
 ```
 
-Sign in on the new computer, replacing `your-project-id` below:
+Reuse working ADC. If credentials are missing or you need to switch accounts,
+sign in with `gcloud auth login --update-adc`. Enable Vertex AI if it is missing, and
+set the quota project for gcloud-managed user ADC. Replace `your-project-id` below:
 
 ```bash
 gcloud auth login --update-adc
@@ -72,7 +87,7 @@ gcloud auth application-default set-quota-project your-project-id
 ```
 
 `gcloud auth login --update-adc` authorizes the CLI and updates the Application Default
-Credentials used by the proxy. Follow the browser sign-in even if credentials already exist.
+Credentials used by the proxy. Omit the sign-in command when reusing working ADC.
 If `GOOGLE_APPLICATION_CREDENTIALS` is set, it overrides these ADC; make sure it points to
 the credentials you intend the proxy to use.
 See [Google's ADC documentation](https://docs.cloud.google.com/sdk/gcloud/reference/auth/application-default/login).
@@ -104,7 +119,7 @@ winget install --id Google.CloudSDK --exact --source winget
 Do not pass `--scope user` to the Google WinGet package: it may report no applicable installer.
 Open a new terminal after installation, or use the installed tools' absolute paths. The
 bootstrap also finds uv at `$env:USERPROFILE\.local\bin\uv.exe` if this session's PATH is stale.
-Complete the Google sign-in and quota-project commands above before live verification.
+Verify ADC and the quota project as described above before live verification.
 
 From the cloned repository, install for T3 (omit `-T3` for CLI-only use):
 
