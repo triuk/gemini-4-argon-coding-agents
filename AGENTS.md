@@ -1,11 +1,11 @@
 # Scope
 
-This fork targets Codex CLI and T3 Code on Linux and native Windows using Vertex AI ADC.
+This fork targets Codex CLI, T3 Code and Orca on Linux and native Windows using Vertex AI ADC.
 
 ## Install from a repository link
 
 When a user asks to set up Argon using this repo, follow [docs/agent-setup.md](docs/agent-setup.md).
-Carry out discovery, installation, T3 configuration when applicable, proxy startup and checks.
+Carry out discovery, installation, T3 or Orca configuration when applicable, proxy startup and checks.
 The request authorizes those local setup steps. Ask only for missing choices or actions the
 user must perform, such as Google browser sign-in; keep working on independent steps.
 

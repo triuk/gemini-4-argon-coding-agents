@@ -1,8 +1,8 @@
-# Gemini 4 Argon in Codex CLI and T3 Code
+# Gemini 4 Argon in Codex CLI, T3 Code and Orca
 
-## First: sign up for Google Cloud
+## Google Cloud project
 
-Go to [Google Cloud Free](https://cloud.google.com/free) and click **Get started for free**
+If you need a Google Cloud account, go to [Google Cloud Free](https://cloud.google.com/free) and click **Get started for free**
 to sign up before continuing with the setup below.
 
 **You must be a new Google Cloud customer to qualify for the $300 welcome credit.**
@@ -33,14 +33,13 @@ Give an agent with terminal access to the target Linux or Windows computer this 
 > Používám T3 Code. Přečti AGENTS.md a proveď celý postup v docs/agent-setup.md
 > včetně spuštění proxy a ověření. OpenAI chci dál používat vedle Argonu.
 
-The shorter request “Nastav mi podle tohoto repa Argon: [link]” is enough when the agent
-can discover the existing T3 installation and Google project. The [agent setup procedure](docs/agent-setup.md)
-covers discovery, dependencies, ADC, installation, T3 models, startup and actual API checks.
-After verification, the agent asks whether to start the proxy automatically at login and
-configures it if you agree. Otherwise, it gives you the manual restart command.
-The agent always asks you to complete Google browser sign-in and may need your project
-choice or an owner-only billing/IAM action. It reports such blockers explicitly; cloning
-the repo alone does not grant access.
+Name the frontend in the request, or let the agent detect it. For Orca, ask for
+Gemini in **OpenCode → Chat** alongside the existing Codex and Antigravity agents.
+The [agent setup procedure](docs/agent-setup.md) covers dependencies, ADC, T3 and Orca,
+proxy startup and live checks. It reuses valid credentials and an identifiable project.
+Include your startup preference in the initial request if you want the proxy to start
+automatically at login. Browser sign-in, a project choice, or an owner-only billing/IAM
+action is needed only when existing access is insufficient.
 
 T3 Code integration and the three effort choices were verified on 9 November 2026.
 Use `setup.sh` on Linux or [`setup.ps1`](setup.ps1) on native Windows. WSL uses the Linux

@@ -3,7 +3,7 @@
 This is the installation procedure for an agent given a request such as
 “Nastav mi podle tohoto repa Argon: https://github.com/triuk/gemini-4-argon-coding-agents”.
 Perform the work, including verification. Fetch or clone this repo and read its AGENTS.md
-when the user supplies only a link. Use the user's machine where Codex/T3 actually runs.
+when the user supplies only a link. Use the host where the requested CLI, T3 server, or Orca workspace runs.
 
 ## 1. Discover the existing setup
 
@@ -28,24 +28,34 @@ when the user supplies only a link. Use the user's machine where Codex/T3 actual
   T3 server needs files on that remote machine. Keep the normal OpenAI instance, login,
   global Codex config, other provider settings and current default model intact.
 
-Done: tools, target machine, T3 settings path and shared Codex home are known.
+- For Orca, detect the app and workspace host with the Orca CLI. Use the CLI setup
+  without `--t3` for the local proxy. For the native model picker, use OpenCode as a
+  separate Orca agent. Discover `opencode` on that host and install a supported version
+  with its official installer or package manager if it is missing. Keep the existing
+  Codex and Antigravity launch settings and logins intact.
+
+Done: the target host, tools and requested frontend are known.
 
 ## 2. Prepare Google access
 
-Always run `gcloud auth login --update-adc`, even when an account or ADC already exists.
-Let the user complete Google browser sign-in and wait for the command to succeed before
-using the account or selecting a project. This signs in the CLI and updates ADC for the
-proxy. Do not assume existing credentials belong to the intended account. If
-`GOOGLE_APPLICATION_CREDENTIALS` is set, it overrides these ADC: identify that fact and
-resolve the intended credential source with the user before proceeding.
+Reuse working ADC when they can obtain an access token and the project is
+unambiguous. Check ADC with `gcloud auth application-default print-access-token >/dev/null`.
+Never print or log the token. Treat an explicit `GOOGLE_APPLICATION_CREDENTIALS` as the
+selected credential source and validate it in place. If it is invalid, report the exact
+problem before changing the credential source.
 
-Inspect accessible projects, the existing project file (`~/.config/argon-codex/vertex-project`,
-or legacy `~/.config/litellm/argon-codex-project`), active gcloud project and ADC quota
-project. Choose an unambiguous suitable project; ask if candidates conflict or no suitable
-project exists.
+Prefer a project specified by the user or already saved in
+`~/.config/argon-codex/vertex-project` (legacy `~/.config/litellm/argon-codex-project`).
+Verify that the project is accessible, has billing, and can use Vertex AI. With no
+saved project, compare the active gcloud project, ADC quota project and accessible
+projects. Proceed when the evidence identifies one suitable project. Ask only when
+suitable choices remain ambiguous or a project owner must resolve access.
 
-Enable `aiplatform.googleapis.com` on the chosen project if missing and set its ADC quota
-project. If billing, model access or IAM permissions require the project owner, explain the
+If ADC is missing, expired and unable to refresh, or the user requests a different
+account, run `gcloud auth login --update-adc` and let the user complete browser sign-in.
+Prepare independent local steps while waiting.
+Enable `aiplatform.googleapis.com` on the chosen project if missing. For gcloud-managed
+user ADC, set the ADC quota project when it differs from the chosen project. If billing, model access or IAM permissions require the project owner, explain the
 specific missing action and resume verification when it is resolved. Do not create a new
 project, attach a billing account or purchase reserved capacity automatically.
 
@@ -86,6 +96,52 @@ not require that variable in T3 unless overriding the installed location.
 
 Done: proxy files and launcher are installed; T3 has the separate Argon model with all
 three reasoning options, while its OpenAI instance and default model are preserved.
+
+### Orca native chat
+
+The native GUI path uses **OpenCode → Chat** in Orca. OpenCode connects directly to
+Vertex AI using the same project and ADC as the proxy. The Google Cloud project pays
+for these requests. A subscribed Antigravity account can stay signed in separately.
+
+For OpenCode 1.x, merge the following into the active `opencode.json` or
+`opencode.jsonc` on the workspace host (normally under `~/.config/opencode`).
+Replace `your-project-id` with the verified project ID. The example makes this
+OpenCode profile Vertex-only. Apply `enabled_providers` only when OpenCode is dedicated
+to Vertex or the user explicitly requests a Vertex-only list. Preserve unrelated
+settings, and back up any existing config before merging. For OpenCode 2.x use the
+[provider and policy equivalents](https://opencode.ai/docs/migrate-v1).
+
+```json
+{
+  "model": "google-vertex/gemini-4-argon",
+  "enabled_providers": ["google-vertex"],
+  "provider": {
+    "google-vertex": {
+      "options": { "project": "your-project-id", "location": "global" },
+      "whitelist": ["gemini-4-argon", "gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen"],
+      "models": {
+        "gemini-4-argon": { "name": "1. Gemini 4 Argon" },
+        "gemini-4-carbon": { "name": "2. Gemini 4 Carbon" },
+        "gemini-4-neon": { "name": "3. Gemini 4 Neon" },
+        "gemini-4-hydrogen": { "name": "4. Gemini 4 Hydrogen" }
+      }
+    }
+  }
+}
+```
+
+The numbers express a suggested order from deep reasoning to quick everyday work.
+Check [Google's model documentation](https://docs.cloud.google.com/gemini/platform/models/google-models)
+and live availability on the target project. The display names retain the order when
+a picker sorts by label. The actual model IDs must remain unchanged.
+
+On the workspace host, check `opencode models --verbose` for the filtered model list.
+Open a fresh native chat to reload the catalog and verify it after any config change.
+Use `orca agent launch --agent opencode --surface chat --model google-vertex/gemini-4-argon`
+with a short smoke-test prompt, and confirm the assistant reply. Test an additional
+model when the setup includes multiple models. Model discovery alone does not establish
+access. If Orca cannot find the installed binary, check its PATH or set the absolute
+binary path for OpenCode in **Settings → Agents**.
 
 ## 4. Start and verify
 
@@ -136,19 +192,22 @@ Report each check as passed or blocked. A running proxy or HTTP 200 before a str
 error is not a successful model response. On 429, inspect the error and report capacity
 as a remaining blocker; do not add a retry storm or claim that file installation solved it.
 For 400 tool schema errors, inspect the installed hook and request shape before retrying.
+If the proxy checks pass but the launcher times out with the normal Codex home, try a
+private Argon-only `CODEX_HOME` and pass `-c 'web_search="disabled"'` to that launcher
+only. On Linux, resolve the real Codex binary and use its absolute path in the launcher
+if Orca's shell does not put it on PATH. Re-run the exact launcher smoke test after
+any change. Keep Code Mode flags and the proxy schema hook.
 
 Done: offline tests and live round trip pass, the actual Codex launcher replies `OK`, and
 T3 exposes the model and three effort values. If a check is blocked, state the exact
 remaining action instead of claiming the installation works.
 
-## 5. Ask about automatic startup
+## 5. Configure the requested startup behavior
 
-After reporting the verification results, ask in the user's language:
-“Chceš, aby se proxy automaticky spouštěla po přihlášení do systému?”
-Make this the final setup question, not an extra requirement in the initial prompt.
-If the user has already explicitly accepted or declined automatic startup, use that choice.
-Wait for an answer before changing startup settings; silence leaves the manual setup intact.
-If verification is blocked, resolve that blocker before offering automatic startup.
+Use the user's startup preference from the request or the current session.
+Preserve existing startup behavior when the request leaves it unspecified. A fresh
+installation starts the proxy manually in that case. Finish the setup and report how
+to restart the proxy without making an optional startup question a blocker.
 
 - **Yes, on Linux:** configure a user systemd service for the installed `start-argon.sh`, using its
   absolute path, `Restart=on-failure` and `WantedBy=default.target`. Preserve any required
@@ -172,4 +231,4 @@ If verification is blocked, resolve that blocker before offering automatic start
 - **No:** leave startup settings unchanged and show the installed proxy's restart command,
   explaining that it must be run again after reboot.
 
-Done: the user's startup choice has been handled and the resulting behavior is explained.
+Done: the proxy startup behavior and the command for restarting it are documented in the handoff.
